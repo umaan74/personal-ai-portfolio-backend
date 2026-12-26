@@ -17,7 +17,9 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://personal-ai-portfolio-frontend-murex.vercel.app"
+         "https://personal-ai-portfolio-frontend-murex.vercel.app",
+        "https://personal-ai-portfolio-frontend-git-main-uman3.vercel.app",
+        "https://personal-ai-portfolio-frontend-8fllj5a34-uman3.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
