@@ -34,7 +34,7 @@ def home():
 
 @app.get("/resume")
 def download_resume():
-    resume_path = Path(__file__).parent.parent / "resume" / "Uman_Resume.pdf"
+    resume_path = Path(__file__).parent / "resume" / "Uman_Resume.pdf"
 
     if not resume_path.is_file():
         raise HTTPException(status_code=404, detail="Resume file not found")
