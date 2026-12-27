@@ -9,7 +9,7 @@ from pypdf import PdfReader
 import docx
 from time import sleep
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pathlib import Path
 from fastapi import HTTPException
 app = FastAPI()
@@ -1032,16 +1032,18 @@ context = json.dumps(candidate_profile, indent=4)
 
 # Important: History Python ki RAM mein store hai, database mein nahi. Program band hote hi delete ho jayegi.
 
-chat_history=[]
+chat_history = []
+
 @app.post("/chat")
 def chat(request: ChatRequest):
-
-    answer = ""
 
     question = request.question.strip()
 
     if not question:
-        return {"error": "Question cannot be empty"}
+        raise HTTPException(
+            status_code=400,
+            detail="Question cannot be empty"
+        )
 
     message_system1 = {
         "role": "system",
@@ -1064,34 +1066,36 @@ def chat(request: ChatRequest):
         *[
             item
             for chat in chat_history[-5:]
-                # isse sirf last ke 5 message hi jaaege LLM ke paas question and Answer bas
             for item in [
                 {"role": "user", "content": chat["question"]},
                 {"role": "assistant", "content": chat["answer"]}
             ]
         ],
-        # yaha pe humne jo list banati thi wo bhejna hai LLM ko taaki wo yaad rakh sake pichli chatss
         message_query
     ]
 
-    stream = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        stream=True
+    def generate_response():
+        answer = ""
+
+        stream = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            stream=True
+        )
+
+        for chunk in stream:
+            content = chunk.choices[0].delta.content
+
+            if content:
+                answer += content
+                yield content
+
+        chat_history.append({
+            "question": question,
+            "answer": answer
+        })
+
+    return StreamingResponse(
+        generate_response(),
+        media_type="text/plain; charset=utf-8"
     )
-
-    for chunk in stream:
-        content = chunk.choices[0].delta.content
-
-        if content:
-            print(content, end="", flush=True)
-            answer += content
-
-    chat_history.append({
-        "question": question,
-        "answer": answer
-    })
-    return {
-        "question_received": request.question,
-        "answer": answer
-    }
